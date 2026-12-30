@@ -3557,9 +3557,7 @@
           </div>
         </form>
       `);
-
-      const tkEl = document.getElementById("divTicker");
-      const rateEl = document.getElementById("divRate");
+      
       function updateDivPreview() {
         const qty = getTickerQuantity(tkEl.value);
         const rate = Number(rateEl.value) || 0;
@@ -4069,73 +4067,7 @@
         }
       });
     }
-
-      function updateDivPreview() {
-        const tk = sanitizeTicker(tickerInput.value);
-        const qty = getTickerQuantity(tk);
-        const rate = Number(rateInput.value) || 0;
-        document.getElementById("divPrevQty").textContent = `${qty.toLocaleString("pt-BR")} un.`;
-        document.getElementById("divPrevTotal").textContent = formatBRL(qty * rate);
-      }
-
-      tickerInput.addEventListener("input", updateDivPreview);
-      rateInput.addEventListener("input", updateDivPreview);
-      updateDivPreview();
-
-      document.getElementById("cancelDivBtn").addEventListener("click", closeModal);
-      document.getElementById("divForm").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        errEl.classList.add("hidden");
-
-        const ticker = sanitizeTicker(tickerInput.value);
-        const label = document.getElementById("divLabel").value;
-        const ratePerShare = Number(rateInput.value);
-        const status = document.getElementById("divStatus").value;
-        const paymentDate = document.getElementById("divPayDate").value;
-        const exDate = document.getElementById("divExDate").value;
-        const notes = document.getElementById("divNotes").value.trim();
-
-        if (!ticker || ticker.length < 4) {
-          errEl.textContent = "Informe o código da ação ou FII (ex: PETR4).";
-          errEl.classList.remove("hidden");
-          return;
-        }
-        if (!Number.isFinite(ratePerShare) || ratePerShare <= 0) {
-          errEl.textContent = "Informe um valor por ação maior que zero.";
-          errEl.classList.remove("hidden");
-          return;
-        }
-        if (!paymentDate) {
-          errEl.textContent = "Informe a data prevista ou realizada do pagamento.";
-          errEl.classList.remove("hidden");
-          return;
-        }
-
-        const btn = document.getElementById("saveDivBtn");
-        btn.disabled = true;
-        btn.textContent = "Salvando...";
-        try {
-          await saveRecord("dividends", divObj ? divObj.id : uid("div"), {
-            ticker,
-            label,
-            ratePerShare,
-            status,
-            paymentDate,
-            exDate,
-            notes,
-            createdAt: divObj?.createdAt
-          });
-          closeModal();
-          showToast(divObj ? "Dividendo atualizado!" : "Dividendo salvo!");
-        } catch (ex) {
-          errEl.textContent = "Erro ao salvar dividendo: " + ex.message;
-          errEl.classList.remove("hidden");
-          btn.disabled = false;
-          btn.textContent = divObj ? "Salvar Alterações" : "Salvar Dividendo";
-        }
-      });
-    }
-
+    
     async function markDividendAsPaid(divId) {
       const divObj = state.dividends.find((d) => d.id === divId);
       if (!divObj) return;
@@ -4145,53 +4077,6 @@
       } catch (ex) {
         showToast("Erro ao atualizar dividendo: " + ex.message, "error");
       }
-    }
-
-      function updateDivPreview() {
-        const qty = getStockQtyByTicker(tkEl.value);
-        const rate = Number(rateEl.value) || 0;
-        document.getElementById("divQtyPreview").textContent = qty.toLocaleString("pt-BR");
-        document.getElementById("divTotalPreview").textContent = `Total: ${formatBRL(qty * rate)}`;
-      }
-
-      tkEl.addEventListener("input", updateDivPreview);
-      rateEl.addEventListener("input", updateDivPreview);
-      updateDivPreview();
-
-      document.getElementById("cancelDivBtn").addEventListener("click", closeModal);
-      document.getElementById("divForm").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        errEl.classList.add("hidden");
-        const ticker = sanitizeTicker(tkEl.value);
-        const ratePerShare = Number(rateEl.value);
-        if (!ticker || !Number.isFinite(ratePerShare) || ratePerShare <= 0) {
-          errEl.textContent = "Informe um código válido e valor por ação maior que zero.";
-          errEl.classList.remove("hidden");
-          return;
-        }
-        const btn = document.getElementById("saveDivBtn");
-        btn.disabled = true;
-        btn.textContent = "Salvando...";
-        try {
-          await saveRecord("dividends", divItem ? divItem.id : uid("div"), {
-            ticker,
-            label: document.getElementById("divLabel").value,
-            ratePerShare,
-            status: document.getElementById("divStatus").value,
-            paymentDate: document.getElementById("divPayDate").value,
-            exDate: document.getElementById("divExDate").value,
-            notes: document.getElementById("divNotes").value.trim(),
-            createdAt: divItem?.createdAt
-          });
-          closeModal();
-          showToast(divItem ? "Dividendo atualizado!" : "Dividendo registrado!");
-        } catch (ex) {
-          errEl.textContent = "Erro ao salvar: " + ex.message;
-          errEl.classList.remove("hidden");
-          btn.disabled = false;
-          btn.textContent = divItem ? "Salvar Alterações" : "Salvar Dividendo";
-        }
-      });
     }
 
     function openBrapiSetupModal() {
