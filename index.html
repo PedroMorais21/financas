@@ -4548,12 +4548,21 @@ service cloud.firestore {
           btn.textContent = "Aguarde...";
 
           try {
-            if (authMode === "login") {
-              await modAuth.signInWithEmailAndPassword(fb.auth, email, password);
-            } else {
-              await modAuth.createUserWithEmailAndPassword(fb.auth, email, password);
-              showToast("Conta criada com sucesso!");
-            }
+    if (authMode === "login") {
+  const cred = await modAuth.signInWithEmailAndPassword(fb.auth, email, password);
+  if (!cred.user.emailVerified) {
+    await modAuth.sendEmailVerification(cred.user);
+    await modAuth.signOut(fb.auth);
+    errEl.textContent = "Confirme seu e-mail pelo link que acabamos de enviar (veja o spam).";
+    errEl.classList.remove("hidden");
+  }
+} else {
+  const cred = await modAuth.createUserWithEmailAndPassword(fb.auth, email, password);
+  await modAuth.sendEmailVerification(cred.user);
+  await modAuth.signOut(fb.auth);
+  showToast("Conta criada! Clique no link enviado ao seu e-mail e depois entre.");
+}
+
           } catch (ex) {
             errEl.textContent = translateAuthError(ex.code);
             errEl.classList.remove("hidden");
@@ -4599,7 +4608,7 @@ service cloud.firestore {
 
         modAuth.onAuthStateChanged(fb.auth, (user) => {
           loadingScreen.classList.add("hidden");
-          if (user) {
+          if (user && user.emailVerified) {
             state.user = user;
             authScreen.classList.add("hidden");
             appShell.classList.remove("hidden");
