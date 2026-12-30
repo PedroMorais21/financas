@@ -4660,5 +4660,28 @@ service cloud.firestore {
 
     initApp();
   </script>
+<script>
+  function ocultarPagos() {
+    document.querySelectorAll("#mainContent *").forEach((el) => {
+      if (el.children.length || el.textContent.trim() !== "Pago") return;
+
+      let card = el.parentElement;
+      while (card && card.id !== "mainContent") {
+        const texto = card.textContent;
+        if (texto.includes("Pagamento:") && texto.includes("Recebido")) {
+          card.style.display = "none";
+          break;
+        }
+        card = card.parentElement;
+      }
+    });
+  }
+
+  new MutationObserver(ocultarPagos).observe(document.body, {
+    childList: true,
+    subtree: true
+  });
+  ocultarPagos();
+</script>
 </body>
 </html>
