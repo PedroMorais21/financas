@@ -4688,6 +4688,97 @@ renderDashboard = function (container) {
   container.querySelector(".hero-card")?.appendChild(quadro);
 };
 
+// ===== MEU PERFIL =====
+const perfil = { uid: null, dados: {} };
+
+function aplicarPerfil() {
+  const nome = perfil.dados.username || state.user?.email.split("@")[0] || "Usuário";
+  document.getElementById("greetingTitle").textContent = `Olá, ${nome}`;
+  document.getElementById("userAvatarBadge").textContent = nome[0].toUpperCase();
+}
+
+setInterval(async () => {
+  const uidAtual = state.user?.uid || null;
+  if (uidAtual === perfil.uid) return;
+  perfil.uid = uidAtual;
+  perfil.dados = {};
+  if (!uidAtual) { state.view = "dashboard"; return; }
+  try {
+    const { doc, getDoc } = fb.modDb;
+    const snap = await getDoc(doc(fb.db, "users", uidAtual, "settings", "profile"));
+    if (perfil.uid !== uidAtual) return;
+    perfil.dados = snap.data() || {};
+    aplicarPerfil();
+  } catch (ex) {
+    showToast("Não foi possível carregar o perfil.", "error");
+  }
+}, 500);
+
+function abrirPerfil() {
+  state.view = "profile";
+  renderCurrentView();
+  const d = perfil.dados;
+  const campo = (id, rotulo, tipo, valor = "") => `
+    <div class="field"><label for="${id}">${rotulo}</label>
+    <input id="${id}" class="input" type="${tipo}" value="${escapeHtml(valor)}"></div>`;
+
+  document.getElementById("mainContent").innerHTML = `
+    <section class="hero-card rounded-top-left">
+      <h2 style="margin-bottom:14px">Meu Perfil</h2>
+      <form id="perfilForm" class="form-grid">
+        ${campo("pfUser", "Nome de usuário", "text", d.username)}
+        ${campo("pfNome", "Nome completo", "text", d.fullName)}
+        ${campo("pfTel", "Telefone", "tel", d.phone)}
+        ${campo("pfEmail", "E-mail", "email", state.user?.email)}
+        ${campo("pfNova", "Nova senha (deixe vazio para manter)", "password")}
+        ${campo("pfAtual", "Senha atual (só para trocar e-mail ou senha)", "password")}
+        <button type="submit" class="btn-indigo" id="pfSalvar">Salvar</button>
+      </form>
+    </section>`;
+
+  document.getElementById("perfilForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (isDemoMode || !state.user) return showToast("Entre na sua conta para salvar.", "error");
+    const v = (id) => document.getElementById(id).value.trim();
+    const username = v("pfUser");
+    const email = v("pfEmail");
+    const nova = document.getElementById("pfNova").value;
+    const atual = document.getElementById("pfAtual").value;
+    const mudouEmail = email !== state.user.email;
+
+    if (username.length < 3) return showToast("Nome de usuário: mínimo 3 caracteres.", "error");
+    if (nova && nova.length < 6) return showToast("Nova senha: mínimo 6 caracteres.", "error");
+    if ((mudouEmail || nova) && !atual) return showToast("Digite sua senha atual.", "error");
+
+    const btn = document.getElementById("pfSalvar");
+    btn.disabled = true;
+    try {
+      const { doc, setDoc } = fb.modDb;
+      const dados = { username, fullName: v("pfNome"), phone: v("pfTel") };
+      await setDoc(doc(fb.db, "users", state.user.uid, "settings", "profile"), dados, { merge: true });
+      perfil.dados = dados;
+      aplicarPerfil();
+
+      if (mudouEmail || nova) {
+        const a = fb.modAuth;
+        await a.reauthenticateWithCredential(state.user, a.EmailAuthProvider.credential(state.user.email, atual));
+        if (nova) await a.updatePassword(state.user, nova);
+        if (mudouEmail) await a.verifyBeforeUpdateEmail(state.user, email);
+      }
+      showToast(mudouEmail ? "Salvo! Confirme o link enviado ao novo e-mail." : "Perfil salvo!");
+    } catch (ex) {
+      showToast(translateAuthError(ex.code), "error");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
+const avatar = document.getElementById("userAvatarBadge");
+avatar.style.cursor = "pointer";
+avatar.title = "Meu Perfil";
+avatar.addEventListener("click", abrirPerfil);
+
     // Eventos Globais
     document.querySelectorAll("[data-view]").forEach((btn) => {
       btn.addEventListener("click", () => {
