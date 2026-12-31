@@ -385,6 +385,35 @@
       font-size: 12px;
     }
 
+    @media (min-width: 768px) {
+      .general-goal {
+        width: 100%;
+        max-width: none;
+        box-sizing: border-box;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+      }
+
+      .general-goal-heading > div:first-child {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+      }
+
+      .general-goal-label {
+        flex-shrink: 0;
+        margin-bottom: 0;
+      }
+
+      .general-goal-target-row {
+        flex-wrap: nowrap;
+      }
+
+      .general-goal-details {
+        flex-wrap: nowrap;
+      }
+    }
+
     /* Callout verde interno do Hero Card */
     .hero-callout {
       margin-top: 16px;
