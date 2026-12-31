@@ -4690,5 +4690,59 @@ service cloud.firestore {
   });
   ocultarRecebidos();
 </script>
+  <style>
+  .tree-stage-canvas,
+  .grove-box,
+  .rule-note,
+  .field:has(#goalTree),
+  #goalForm > p,
+  svg[aria-label*="estágio"],
+  div:has(> svg[aria-label*="estágio"]) {
+    display: none !important;
+  }
+  .goal-showcase {
+    grid-template-columns: 1fr !important;
+  }
+</style>
+
+<script>
+  const trocas = [
+    [/Metas & Árvores/g, "Metas"],
+    [/Jardim das Metas/g, "Minhas Metas"],
+    [/Abrir Palco das Árvores/g, "Ver metas"],
+    [/Selecione qualquer meta para trocar a árvore[^\n]*/g, "Selecione uma meta para ver os detalhes"],
+    [/Clique em uma meta para ver sua árvore[^\n]*/g, "Clique em uma meta para ver os detalhes"],
+    [/Clique em um card para visualizar[^\n]*/g, "Clique em um card para ver os detalhes"],
+    [/para plantar sua primeira árvore/g, "para começar"],
+    [/plantar uma nova árvore/g, "criar um objetivo"],
+    [/Sua árvore completa foi salva no bosque desta meta\./g, "O ciclo foi salvo no histórico."],
+    [/e uma\s*$/g, "para o próximo ciclo."],
+    [/nova árvore \(#\d+\)/g, ""],
+    [/^\s*começou a crescer!/g, ""],
+    [/Acompanhar nova Árvore #\d+/g, "Continuar"],
+    [/Crescimento da Árvore #\d+/g, "Progresso da meta"],
+    [/Árvore #(\d+) concluída/g, "Ciclo $1 concluído"],
+    [/\s*•\s*\d+ª Árvore/g, ""],
+    [/\d+ árvore\(s\) completa\(s\)/g, "Ciclos concluídos no histórico"],
+    [/Árvore #\d+\s*(\([^)]*\))?\s*(•\s*)?/g, ""]
+  ];
+
+  function limparArvores() {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let no;
+    while ((no = walker.nextNode())) {
+      if (no.parentElement.closest("script, style")) continue;
+      let texto = no.nodeValue;
+      trocas.forEach(([de, para]) => (texto = texto.replace(de, para)));
+      if (texto !== no.nodeValue) no.nodeValue = texto;
+    }
+  }
+
+  new MutationObserver(limparArvores).observe(document.body, {
+    childList: true,
+    subtree: true
+  });
+  limparArvores();
+</script>
 </body>
 </html>
