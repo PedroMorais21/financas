@@ -2690,6 +2690,7 @@
         const stageInfo = getTreeStage(displayPct);
         const historyList = Array.isArray(selectedGoal.history) ? selectedGoal.history : [];
         const historyCount = historyList.length;
+        const selectedBank = state.banks.find((bank) => bank.id === selectedGoal.bankId);
 
         showcaseHtml = `
           <section class="goal-showcase ${celebration ? "celebrating" : ""}">
@@ -2707,6 +2708,7 @@
                   <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
                     <span class="cycle-pill">Ciclo ${currentCycle} • ${historyCount + 1}ª Árvore</span>
                     <span class="tag">${selectedGoal.deadline ? "Prazo: " + formatDateBR(selectedGoal.deadline) : "Sem prazo"}</span>
+                    ${selectedBank ? `<span class="tag">Banco: ${escapeHtml(selectedBank.name)}</span>` : ""}
                     ${historyCount > 0 ? `<span class="tag" style="color:#6ee7b7;">${historyCount} árvore(s) completa(s)</span>` : ""}
                   </div>
                   <h2 class="showcase-title">${escapeHtml(selectedGoal.name)}</h2>
@@ -4143,6 +4145,13 @@
               </select>
             </div>
           </div>
+          <div class="field">
+            <label for="goalBank">Banco (Opcional)</label>
+            <select id="goalBank" class="select">
+              <option value="">Sem banco</option>
+              ${state.banks.map((bank) => `<option value="${escapeHtml(bank.id)}" ${goal?.bankId === bank.id ? "selected" : ""}>${escapeHtml(bank.name)}</option>`).join("")}
+            </select>
+          </div>
           <p style="font-size:12px; color:var(--text-secondary);">
             Ao atingir 100%, a árvore concluída fica salva no bosque da meta, o alvo dobra automaticamente e uma nova árvore começa a crescer.
           </p>
@@ -4162,6 +4171,7 @@
         const rawCurrent = Number(document.getElementById("goalCurrent").value);
         const deadline = document.getElementById("goalDeadline").value;
         const treeType = document.getElementById("goalTree").value;
+        const bankId = document.getElementById("goalBank").value;
         const err = document.getElementById("goalFormErr");
 
         if (name.length < 2) {
@@ -4188,6 +4198,7 @@
             targetAmount: result.targetAmount,
             currentAmount: result.currentAmount,
             deadline,
+            bankId,
             treeType,
             cycle: result.cycle,
             completedCount: result.completedCount,
@@ -4731,7 +4742,6 @@ function abrirPerfil() {
       <form id="perfilForm" class="form-grid">
         ${campo("pfUser", "Nome de usuário", "text", d.username)}
         ${campo("pfNome", "Nome completo", "text", d.fullName)}
-        ${campo("pfTel", "Telefone", "tel", d.phone)}
         ${campo("pfEmail", "E-mail", "email", state.user?.email)}
         ${campo("pfNova", "Nova senha (deixe vazio para manter)", "password")}
         ${campo("pfAtual", "Senha atual (só para trocar e-mail ou senha)", "password")}
@@ -4757,7 +4767,7 @@ function abrirPerfil() {
     btn.disabled = true;
     try {
       const { doc, setDoc } = fb.modDb;
-      const dados = { username, fullName: v("pfNome"), phone: v("pfTel") };
+      const dados = { username, fullName: v("pfNome") };
       await setDoc(doc(fb.db, "users", state.user.uid, "settings", "profile"), dados, { merge: true });
       perfil.dados = dados;
       aplicarPerfil();
