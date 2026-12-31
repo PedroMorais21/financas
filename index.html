@@ -309,6 +309,111 @@
     .hero-yield strong.pos { color: var(--emerald-bright); }
     .hero-yield strong.neg { color: #f87171; }
 
+    .general-goal {
+      margin-top: 16px;
+      max-width: 560px;
+    }
+
+    .general-goal-heading {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .general-goal-label {
+      margin-bottom: 3px;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .general-goal-target-row {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+    }
+
+    .general-goal-target {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .general-goal-edit {
+      padding: 2px 0;
+      color: var(--text-secondary);
+      font-size: 12px;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .general-goal-edit:hover {
+      color: var(--text-primary);
+    }
+
+    .general-goal-percent {
+      flex-shrink: 0;
+      color: #34d399;
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .general-goal-track {
+      height: 14px;
+      margin: 12px 0 7px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    .general-goal-fill {
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #059669, #34d399);
+      transition: width 0.3s ease;
+    }
+
+    .general-goal-details {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4px 14px;
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+
+    @media (min-width: 768px) {
+      .general-goal {
+        width: 100%;
+        max-width: none;
+        box-sizing: border-box;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+      }
+
+      .general-goal-heading > div:first-child {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+      }
+
+      .general-goal-label {
+        flex-shrink: 0;
+        margin-bottom: 0;
+      }
+
+      .general-goal-target-row {
+        flex-wrap: nowrap;
+      }
+
+      .general-goal-details {
+        flex-wrap: nowrap;
+      }
+    }
+
     /* Callout verde interno do Hero Card */
     .hero-callout {
       margin-top: 16px;
@@ -4672,23 +4777,29 @@ renderDashboard = function (container) {
 
   const alvo = metaGeral.alvo;
   const pct = alvo ? Math.min(100, (saldo / alvo) * 100) : 0;
-  const quadro = document.createElement("div");
-  quadro.className = "hero-subpill";
-  quadro.style.display = "block";
-  quadro.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-      <span>Meta Geral: <strong>${alvo ? formatBRL(alvo) : "não definida"}</strong></span>
-      <button type="button" class="btn btn-secondary btn-sm">Alterar meta</button>
+  const meta = document.createElement("div");
+  meta.className = "general-goal";
+  meta.innerHTML = `
+    <div class="general-goal-heading">
+      <div>
+        <div class="general-goal-label">Meta Geral</div>
+        <div class="general-goal-target-row">
+          <strong class="general-goal-target">${alvo ? formatBRL(alvo) : "não definida"}</strong>
+          <button type="button" class="general-goal-edit">Alterar meta</button>
+        </div>
+      </div>
+      <strong class="general-goal-percent">${formatPct(pct)}</strong>
     </div>
-    <div class="progress-track" style="margin:10px 0 6px;">
-      <div class="progress-fill" style="width:${pct.toFixed(1)}%; background:#10b981;"></div>
+    <div class="general-goal-track" role="progressbar" aria-label="Progresso da Meta Geral" aria-valuenow="${pct.toFixed(1)}" aria-valuemin="0" aria-valuemax="100">
+      <div class="general-goal-fill" style="width:${pct.toFixed(1)}%;"></div>
     </div>
-    <div style="font-size:12px; color:var(--text-secondary);">
-      ${alvo ? `${formatPct(pct)} • Falta ${formatBRL(Math.max(0, alvo - saldo))} • Batida ${metaGeral.batidas} vez(es)` : "Clique em Alterar meta para começar."}
+    <div class="general-goal-details">
+      <span>Falta ${alvo ? formatBRL(Math.max(0, alvo - saldo)) : "—"}</span>
+      <span>Batida ${metaGeral.batidas} vez(es)</span>
     </div>
   `;
-  quadro.querySelector("button").addEventListener("click", alterarMetaGeral);
-  container.querySelector(".hero-card")?.appendChild(quadro);
+  meta.querySelector("button").addEventListener("click", alterarMetaGeral);
+  container.querySelector(".hero-yield")?.insertAdjacentElement("afterend", meta);
 };
 
 // ===== MEU PERFIL =====
