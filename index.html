@@ -4840,6 +4840,56 @@ service cloud.firestore {
   atualizar();
 })();
 </script>
+<script>
+(() => {
+  const META_GERAL = 10000; // troque pelo valor da sua meta (sem ponto de milhar)
+
+  const reais = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+  function atualizar() {
+    const divs = [...document.querySelectorAll("#mainContent div")];
+    const linha = divs.filter((d) => d.textContent.includes("Total acumulado nas suas"))
+      .reverse().find((d) => d.textContent.includes("R$"));
+    const rendeu = divs.filter((d) => d.textContent.trim().startsWith("Rendeu")).pop();
+    let quadro = document.getElementById("metaGeral");
+
+    if (!linha || !rendeu || !rendeu.previousElementSibling) {
+      if (quadro) quadro.remove();
+      return;
+    }
+
+    const texto = rendeu.previousElementSibling.textContent;
+    const digitos = texto.replace(/\D/g, "");
+    const saldo = Number(digitos) / 100;
+    const pct = Math.min((saldo / META_GERAL) * 100, 100);
+
+    const html = digitos
+      ? `<div style="display:flex;justify-content:space-between;gap:10px">
+           <span>Meta Geral: <b>${reais(META_GERAL)}</b></span>
+           <b style="color:#22c55e">${pct.toFixed(1).replace(".", ",")}%</b>
+         </div>
+         <div style="height:10px;margin:8px 0;border-radius:9px;background:#2a2d38;overflow:hidden">
+           <div style="height:100%;width:${pct}%;background:#22c55e"></div>
+         </div>
+         <small>Falta ${reais(Math.max(META_GERAL - saldo, 0))}</small>`
+      : "Meta Geral: valores ocultos";
+
+    if (!quadro) {
+      quadro = document.createElement("div");
+      quadro.id = "metaGeral";
+      quadro.style.cssText = "margin-top:12px;padding:14px 16px;border:1px solid #2a2d38;border-radius:12px;font-size:13px";
+      linha.after(quadro);
+    }
+    if (quadro.dataset.html !== html) {
+      quadro.dataset.html = html;
+      quadro.innerHTML = html;
+    }
+  }
+
+  new MutationObserver(atualizar).observe(document.body, { childList: true, subtree: true, characterData: true });
+  atualizar();
+})();
+</script>
 
 </body>
 </html>
