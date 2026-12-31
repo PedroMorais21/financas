@@ -4655,7 +4655,6 @@ function alterarMetaGeral() {
   salvarMetaGeral(valor, metaGeral.batidas);
   renderCurrentView();
 }
-
 renderDashboard = function (container) {
   renderDashboardOriginal(container);
   carregarMetaGeral();
@@ -4663,33 +4662,52 @@ renderDashboard = function (container) {
   const saldo = getSummaryData().totalCurrent;
 
   if (metaGeral.pronta && metaGeral.alvo && saldo >= metaGeral.alvo) {
-    let alvo = metaGeral.alvo;
+    let novoAlvo = metaGeral.alvo;
     let batidas = metaGeral.batidas;
-    while (saldo >= alvo) { alvo *= 2; batidas++; }
-    salvarMetaGeral(alvo, batidas);
-    showToast(`Meta geral batida! Nova meta: ${formatBRL(alvo)}`);
+    while (saldo >= novoAlvo) { novoAlvo *= 2; batidas++; }
+    salvarMetaGeral(novoAlvo, batidas);
+    showToast(`Meta geral batida! Nova meta: ${formatBRL(novoAlvo)}`);
   }
 
   const alvo = metaGeral.alvo;
   const pct = alvo ? Math.min(100, (saldo / alvo) * 100) : 0;
   const quadro = document.createElement("div");
-  quadro.className = "hero-subpill";
-  quadro.style.display = "block";
+  quadro.className = "mg";
   quadro.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-      <span>Meta Geral: <strong>${alvo ? formatBRL(alvo) : "não definida"}</strong></span>
-      <button type="button" class="btn btn-secondary btn-sm">Alterar meta</button>
+    <style>
+      .mg{width:100%;margin-top:18px;padding-top:16px;border-top:1px solid var(--border)}
+      .mg-linha{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+      .mg-titulo{font-size:13px;color:var(--text-secondary);font-weight:600}
+      .mg-valor{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:12px;font-size:22px;font-weight:800}
+      .mg-alterar{font-size:13px;color:var(--blue-link);text-decoration:underline}
+      .mg-pct{font-size:28px;font-weight:800;color:var(--emerald-bright);line-height:1.1}
+      .mg-barra{height:14px;margin:12px 0 8px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
+      .mg-barra div{height:100%;border-radius:999px;background:linear-gradient(90deg,#10b981,#22c55e)}
+      .mg-rodape{font-size:12.5px;color:var(--text-secondary)}
+      @media (max-width:640px){.mg-valor{font-size:19px}.mg-pct{font-size:24px}}
+    </style>
+    <div class="mg-linha">
+      <div>
+        <div class="mg-titulo">Meta Geral</div>
+        <div class="mg-valor">
+          <span>${alvo ? formatBRL(alvo) : "não definida"}</span>
+          <button type="button" class="mg-alterar">Alterar meta</button>
+        </div>
+      </div>
+      <div class="mg-pct">${formatPct(pct)}</div>
     </div>
-    <div class="progress-track" style="margin:10px 0 6px;">
-      <div class="progress-fill" style="width:${pct.toFixed(1)}%; background:#10b981;"></div>
-    </div>
-    <div style="font-size:12px; color:var(--text-secondary);">
-      ${alvo ? `${formatPct(pct)} • Falta ${formatBRL(Math.max(0, alvo - saldo))} • Batida ${metaGeral.batidas} vez(es)` : "Clique em Alterar meta para começar."}
+    <div class="mg-barra"><div style="width:${pct.toFixed(1)}%"></div></div>
+    <div class="mg-linha mg-rodape">
+      <span>Falta ${alvo ? formatBRL(Math.max(0, alvo - saldo)) : "—"}</span>
+      <span>Batida ${metaGeral.batidas} vez(es)</span>
     </div>
   `;
-  quadro.querySelector("button").addEventListener("click", alterarMetaGeral);
-  container.querySelector(".hero-card")?.appendChild(quadro);
+  quadro.querySelector(".mg-alterar").addEventListener("click", alterarMetaGeral);
+
+  const card = container.querySelector(".hero-card");
+  card?.insertBefore(quadro, card.querySelector(".hero-subpill"));
 };
+
 
 // ===== MEU PERFIL =====
 const perfil = { uid: null, dados: {} };
