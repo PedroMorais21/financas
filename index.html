@@ -4744,5 +4744,102 @@ service cloud.firestore {
   });
   limparArvores();
 </script>
+  <script>
+(() => {
+  // Para incluir outro banco, adicione uma linha: "nome": "site oficial"
+  const BANCOS = {
+    "santander": "santander.com.br",
+    "nubank": "nubank.com.br",
+    "itau": "itau.com.br",
+    "bradesco": "bradesco.com.br",
+    "banco do brasil": "bb.com.br",
+    "bb": "bb.com.br",
+    "caixa": "caixa.gov.br",
+    "inter": "inter.co",
+    "c6": "c6bank.com.br",
+    "btg": "btgpactual.com",
+    "xp": "xpi.com.br",
+    "rico": "rico.com.vc",
+    "clear": "clear.com.br",
+    "sicoob": "sicoob.com.br",
+    "sicredi": "sicredi.com.br",
+    "safra": "safra.com.br",
+    "banrisul": "banrisul.com.br",
+    "pagbank": "pagbank.com.br",
+    "mercado pago": "mercadopago.com.br",
+    "picpay": "picpay.com",
+    "neon": "neon.com.br",
+    "original": "original.com.br",
+    "bmg": "bancobmg.com.br",
+    "pan": "bancopan.com.br",
+    "sofisa": "sofisa.com.br",
+    "daycoval": "daycoval.com.br"
+  };
+
+  const limpar = (t) => ` ${t.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
+
+  const acharLogo = (nome) => {
+    const n = limpar(nome);
+    const chave = Object.keys(BANCOS).find((k) => n.includes(` ${k} `));
+    return chave ? `https://www.google.com/s2/favicons?domain=${BANCOS[chave]}&sz=128` : "";
+  };
+
+  function colocarLogo(caixa, url) {
+    if (caixa.dataset.logo === url) return;
+    if (caixa.dataset.original === undefined) {
+      caixa.dataset.original = caixa.innerHTML;
+      caixa.dataset.fundo = caixa.style.background;
+    }
+    caixa.dataset.logo = url;
+    caixa.innerHTML = caixa.dataset.original;
+    caixa.style.background = caixa.dataset.fundo;
+    if (!url) return;
+
+    const img = new Image();
+    img.alt = "Logo do banco";
+    img.style.cssText = "width:100%;height:100%;object-fit:contain;border-radius:50%";
+    img.onload = () => {
+      if (caixa.dataset.logo !== url) return;
+      caixa.style.background = "#fff";
+      caixa.replaceChildren(img);
+    };
+    img.src = url;
+  }
+
+  function atualizar() {
+    // Listas e cartões de bancos
+    document.querySelectorAll(".bank-pill-icon:not(#logoPreview)").forEach((icone) => {
+      const nome = icone.parentElement.querySelector(".bank-pill-name, strong");
+      if (nome) colocarLogo(icone, acharLogo(nome.textContent));
+    });
+
+    // Janela "Novo Banco" / "Editar Banco"
+    const campoNome = document.getElementById("bankName");
+    const campoCor = document.getElementById("bankColor");
+    if (!campoNome || !campoCor || document.getElementById("logoPreview")) return;
+
+    const bloco = campoCor.closest(".field");
+    bloco.style.display = "none";
+
+    const area = document.createElement("div");
+    area.style.cssText = "display:flex;align-items:center;gap:10px;font-size:13px";
+    area.innerHTML = '<span id="logoPreview" class="bank-pill-icon" style="width:48px;height:48px;background:#374151">?</span><span></span>';
+    bloco.after(area);
+
+    const previa = () => {
+      const url = acharLogo(campoNome.value);
+      colocarLogo(area.firstChild, url);
+      area.lastChild.textContent = url ? "Logo encontrada" : "Banco não reconhecido";
+    };
+    campoNome.addEventListener("input", previa);
+    previa();
+  }
+
+  new MutationObserver(atualizar).observe(document.body, { childList: true, subtree: true });
+  atualizar();
+})();
+</script>
+
 </body>
 </html>
