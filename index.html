@@ -4840,56 +4840,97 @@ service cloud.firestore {
   atualizar();
 })();
 </script>
-<script>
-(() => {
-  const META_GERAL = 10000; // troque pelo valor da sua meta (sem ponto de milhar)
+// ===== META GERAL EDITÁVEL (dobra automaticamente) =====
+const metaGeral = { uid: null, alvo: null, batidas: 0, pronta: false, parar: null };
+const renderDashboardOriginal = renderDashboard;
 
-  const reais = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+function refMetaGeral() {
+  return fb.modDb.doc(fb.db, "users", state.user.uid, "settings", "metaGeral");
+}
 
-  function atualizar() {
-    const divs = [...document.querySelectorAll("#mainContent div")];
-    const linha = divs.filter((d) => d.textContent.includes("Total acumulado nas suas"))
-      .reverse().find((d) => d.textContent.includes("R$"));
-    const rendeu = divs.filter((d) => d.textContent.trim().startsWith("Rendeu")).pop();
-    let quadro = document.getElementById("metaGeral");
+async function salvarMetaGeral(alvo, batidas) {
+  metaGeral.alvo = alvo;
+  metaGeral.batidas = batidas;
+  if (isDemoMode) return;
+  try {
+    await fb.modDb.setDoc(refMetaGeral(), { alvo, batidas }, { merge: true });
+  } catch (erro) {
+    console.error(erro);
+    showToast("Não foi possível salvar a meta geral.", "error");
+  }
+}
 
-    if (!linha || !rendeu || !rendeu.previousElementSibling) {
-      if (quadro) quadro.remove();
-      return;
+function carregarMetaGeral() {
+  if (isDemoMode) { metaGeral.pronta = true; return; }
+  if (!state.user || metaGeral.uid === state.user.uid) return;
+  if (metaGeral.parar) metaGeral.parar();
+  Object.assign(metaGeral, { uid: state.user.uid, alvo: null, batidas: 0, pronta: false });
+  metaGeral.parar = fb.modDb.onSnapshot(
+    refMetaGeral(),
+    { includeMetadataChanges: true },
+    (snap) => {
+      const dados = snap.data() || {};
+      metaGeral.alvo = Number(dados.alvo) || null;
+      metaGeral.batidas = Number(dados.batidas) || 0;
+      metaGeral.pronta = !snap.metadata.fromCache;
+      if (state.view === "dashboard") renderCurrentView();
+    },
+    (erro) => {
+      console.error(erro);
+      metaGeral.uid = null;
     }
+  );
+}
 
-    const texto = rendeu.previousElementSibling.textContent;
-    const digitos = texto.replace(/\D/g, "");
-    const saldo = Number(digitos) / 100;
-    const pct = Math.min((saldo / META_GERAL) * 100, 100);
+function alterarMetaGeral() {
+  const texto = prompt("Qual o valor da sua meta geral? Ex: 10.000,00", "");
+  if (texto === null) return;
+  let limpo = texto.replace(/[R$\s]/g, "");
+  if (limpo.includes(",")) limpo = limpo.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(limpo)) limpo = limpo.replace(/\./g, "");
+  const valor = Number(limpo);
+  if (!Number.isFinite(valor) || valor <= 0) {
+    showToast("Digite um valor maior que zero.", "error");
+    return;
+  }
+  salvarMetaGeral(valor, metaGeral.batidas);
+  renderCurrentView();
+}
 
-    const html = digitos
-      ? `<div style="display:flex;justify-content:space-between;gap:10px">
-           <span>Meta Geral: <b>${reais(META_GERAL)}</b></span>
-           <b style="color:#22c55e">${pct.toFixed(1).replace(".", ",")}%</b>
-         </div>
-         <div style="height:10px;margin:8px 0;border-radius:9px;background:#2a2d38;overflow:hidden">
-           <div style="height:100%;width:${pct}%;background:#22c55e"></div>
-         </div>
-         <small>Falta ${reais(Math.max(META_GERAL - saldo, 0))}</small>`
-      : "Meta Geral: valores ocultos";
+renderDashboard = function (container) {
+  renderDashboardOriginal(container);
+  carregarMetaGeral();
 
-    if (!quadro) {
-      quadro = document.createElement("div");
-      quadro.id = "metaGeral";
-      quadro.style.cssText = "margin-top:12px;padding:14px 16px;border:1px solid #2a2d38;border-radius:12px;font-size:13px";
-      linha.after(quadro);
-    }
-    if (quadro.dataset.html !== html) {
-      quadro.dataset.html = html;
-      quadro.innerHTML = html;
-    }
+  const saldo = getSummaryData().totalCurrent;
+
+  if (metaGeral.pronta && metaGeral.alvo && saldo >= metaGeral.alvo) {
+    let alvo = metaGeral.alvo;
+    let batidas = metaGeral.batidas;
+    while (saldo >= alvo) { alvo *= 2; batidas++; }
+    salvarMetaGeral(alvo, batidas);
+    showToast(`Meta geral batida! Nova meta: ${formatBRL(alvo)}`);
   }
 
-  new MutationObserver(atualizar).observe(document.body, { childList: true, subtree: true, characterData: true });
-  atualizar();
-})();
-</script>
+  const alvo = metaGeral.alvo;
+  const pct = alvo ? Math.min(100, (saldo / alvo) * 100) : 0;
+  const quadro = document.createElement("div");
+  quadro.className = "hero-subpill";
+  quadro.style.display = "block";
+  quadro.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+      <span>Meta Geral: <strong>${alvo ? formatBRL(alvo) : "não definida"}</strong></span>
+      <button type="button" class="btn btn-secondary btn-sm">Alterar meta</button>
+    </div>
+    <div class="progress-track" style="margin:10px 0 6px;">
+      <div class="progress-fill" style="width:${pct.toFixed(1)}%; background:#10b981;"></div>
+    </div>
+    <div style="font-size:12px; color:var(--text-secondary);">
+      ${alvo ? `${formatPct(pct)} • Falta ${formatBRL(Math.max(0, alvo - saldo))} • Batida ${metaGeral.batidas} vez(es)` : "Clique em Alterar meta para começar."}
+    </div>
+  `;
+  quadro.querySelector("button").addEventListener("click", alterarMetaGeral);
+  container.querySelector(".hero-card")?.appendChild(quadro);
+};
 
 </body>
 </html>
