@@ -4655,6 +4655,7 @@ function alterarMetaGeral() {
   salvarMetaGeral(valor, metaGeral.batidas);
   renderCurrentView();
 }
+
 renderDashboard = function (container) {
   renderDashboardOriginal(container);
   carregarMetaGeral();
@@ -4670,36 +4671,28 @@ renderDashboard = function (container) {
   }
 
   const alvo = metaGeral.alvo;
-  const pct = alvo ? Math.max(0, Math.min(100, (saldo / alvo) * 100)) : 0;
-
+  const pct = alvo ? Math.min(100, (saldo / alvo) * 100) : 0;
   const quadro = document.createElement("div");
-  quadro.style.cssText = "width:100%;margin:16px 0;padding-top:16px;border-top:1px solid rgba(255,255,255,.08)";
+  quadro.style.cssText = "width:100%; margin:16px 0; padding-top:16px; border-top:1px solid rgba(255,255,255,.08);";
   quadro.innerHTML = `
-    <style>
-      .vk-corre { width:80px; height:80px; object-fit:contain; object-position:bottom; transform-origin:50% 90%; animation:vkCorre .35s ease-in-out infinite alternate; }
-      @keyframes vkCorre { from { transform:translateY(0) rotate(-5deg); } to { transform:translateY(-7px) rotate(9deg); } }
-    </style>
-    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px">
+    <div style="font-size:13px; color:var(--text-secondary);">Meta Geral</div>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
       <div>
-        <div style="font-size:13px;color:var(--text-secondary)">Meta Geral</div>
-        <strong style="font-size:22px">${alvo ? formatBRL(alvo) : "não definida"}</strong>
-        <button type="button" style="margin-left:8px;background:none;border:0;color:#5b7cff;text-decoration:underline;cursor:pointer">Alterar meta</button>
+        <strong style="font-size:22px;">${alvo ? formatBRL(alvo) : "não definida"}</strong>
+        <button type="button" style="background:none; border:0; color:#5b7cfa; text-decoration:underline; cursor:pointer; margin-left:8px;">Alterar meta</button>
       </div>
-      <strong style="font-size:28px;color:#e5383b">${formatPct(pct)}</strong>
+      <strong style="font-size:26px; color:#22c55e;">${formatPct(pct)}</strong>
     </div>
-    <div style="position:relative;margin-top:92px;height:14px;border-radius:9px;background:#2a2d38">
-      <div style="height:100%;width:${pct}%;border-radius:9px;background:linear-gradient(90deg,#4a0000,#a4081a)"></div>
-      <div style="position:absolute;bottom:11px;left:calc((100% - 80px) * ${pct / 100});line-height:0">
-        <img class="vk-corre" src="viking.png" alt="Viking correndo">
-      </div>
-      <span style="position:absolute;right:0;bottom:18px;font-size:22px">🏁</span>
+    <div style="height:14px; margin:10px 0 8px; border-radius:99px; background:#2a2d38; overflow:hidden;">
+      <div style="height:100%; width:${pct.toFixed(1)}%; background:#8a0303;"></div>
     </div>
-    <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:var(--text-secondary)">
-      <span>Falta ${alvo ? formatBRL(Math.max(0, alvo - saldo)) : "—"}</span>
+    <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font-size:12px; color:var(--text-secondary);">
+      <span>${alvo ? `Falta ${formatBRL(Math.max(0, alvo - saldo))}` : "Clique em Alterar meta para começar."}</span>
       <span>Batida ${metaGeral.batidas} vez(es)</span>
-    </div>`;
-
+    </div>
+  `;
   quadro.querySelector("button").addEventListener("click", alterarMetaGeral);
+
   const card = container.querySelector(".hero-card");
   const total = card?.querySelector(".hero-subpill");
   if (total) total.before(quadro);
