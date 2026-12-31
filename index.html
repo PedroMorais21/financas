@@ -4661,14 +4661,21 @@ service cloud.firestore {
     initApp();
   </script>
 <script>
-  function ocultarPagos() {
+<script>
+  function ocultarRecebidos() {
     document.querySelectorAll("#mainContent *").forEach((el) => {
-      if (el.children.length || el.textContent.trim() !== "Pago") return;
+      if (el.children.length) return;
+      const nome = el.textContent.trim();
+      const ehQuadro = nome === "Dividendos Já Recebidos";
+      if (!ehQuadro && nome !== "Pago") return;
 
       let card = el.parentElement;
       while (card && card.id !== "mainContent") {
         const texto = card.textContent;
-        if (texto.includes("Pagamento:") && texto.includes("Recebido")) {
+        const achou = ehQuadro
+          ? texto.includes("no histórico")
+          : texto.includes("Pagamento:") && texto.includes("Recebido");
+        if (achou) {
           card.style.display = "none";
           break;
         }
@@ -4677,11 +4684,11 @@ service cloud.firestore {
     });
   }
 
-  new MutationObserver(ocultarPagos).observe(document.body, {
+  new MutationObserver(ocultarRecebidos).observe(document.body, {
     childList: true,
     subtree: true
   });
-  ocultarPagos();
+  ocultarRecebidos();
 </script>
 </body>
 </html>
